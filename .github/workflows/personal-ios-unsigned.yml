@@ -1,0 +1,97 @@
+name: Personal iOS unsigned IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: ${{ github.event.repository.private == false }}
+    runs-on: xcode-27
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      ORCA_PERSONAL_BUILD: "1"
+      BUNDLE_FROZEN: "true"
+      NODE_OPTIONS: --max-old-space-size=4096
+    defaults:
+      run:
+        working-directory: orca/mobile
+        shell: bash
+    steps:
+      - name: Checkout personal build files
+        uses: actions/checkout@v6
+        with:
+          path: builder
+          persist-credentials: false
+      - name: Checkout pinned Orca source
+        uses: actions/checkout@v6
+        with:
+          repository: stablyai/orca
+          ref: 6d1c1d05c733b7ba27685e586c5b0e9927803654
+          path: orca
+          persist-credentials: false
+      - name: Apply personal source files
+        working-directory: .
+        run: |
+          files=(
+            mobile/app.config.js
+            mobile/src/notifications/push-registration/push-token.ts
+            mobile/src/app-update/app-update-runtime.ts
+            mobile/scripts/build-personal-ios-unsigned.sh
+          )
+          for file in "${files[@]}"; do
+            test -f "builder/overlay/$file"
+            test -d "orca/$(dirname "$file")"
+            cp "builder/overlay/$file" "orca/$file"
+          done
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: "27.1"
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24.13.0"
+          package-manager-cache: false
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: "12.18.0"
+          package_json_file: orca/mobile/package.json
+          run_install: false
+      - name: Install mobile dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Setup Ruby and CocoaPods
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+          bundler-cache: false
+          working-directory: orca/mobile
+      - name: Install Ruby dependencies without cache
+        run: bundle install
+      - name: Generate iOS project
+        run: pnpm exec expo prebuild --platform ios --no-install
+      - name: Install CocoaPods
+        working-directory: orca/mobile/ios
+        run: bundle exec pod install
+      - name: Build and inspect unsigned device IPA
+        run: bash scripts/build-personal-ios-unsigned.sh
+      - name: Save unsigned IPA in unpublished release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TARGET: ${{ github.sha }}
+        run: |
+          tag="personal-unsigned-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$tag" \
+            build/personal-ios/OrcaPersonal-unsigned.ipa \
+            build/personal-ios/SHA256SUMS \
+            --repo "$GH_REPO" \
+            --target "$RELEASE_TARGET" \
+            --draft \
+            --title "Untested unsigned iOS build ${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}" \
+            --notes 'Unsigned personal iOS build. Device installation, Relay and chat behavior are not yet verified. Re-sign before installing. Do not publish this draft.'

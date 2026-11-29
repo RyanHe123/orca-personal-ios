@@ -1,0 +1,17 @@
+/builder/
+/orca/
+/build/
+/artifacts/
+**/node_modules/
+**/.expo/
+**/.cache/
+**/.env*
+**/*.log
+**/*.ipa
+**/*.p8
+**/*.p12
+**/*.key
+**/*.mobileprovision
+**/credentials.json
+.DS_Store
+Thumbs.db
