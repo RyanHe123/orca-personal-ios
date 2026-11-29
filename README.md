@@ -42,7 +42,11 @@ IPA 生成前会检查个人 Bundle ID、iPhoneOS 平台、ARM64 架构和内置
 
 ## 当前验证状态
 
-目前准备的是构建文件。首次 macOS 编译、IPA 生成、免费账号重新签名以及 iPhone 上的 Relay 和聊天验证均未完成。
+2026 年 11 月 30 日（UTC+8），[首次成功构建](https://github.com/RyanHe123/orca-personal-ios/actions/runs/46280769183) 完成了 macOS 原生编译、资源打包和未签名 IPA 生成。产物保存在未发布的 Release 草稿 `personal-unsigned-46280769183-1` 中。
+
+下载后的 IPA 已通过 SHA-256 和 ZIP 完整性检查。实际应用名为 `Orca Personal`，Bundle ID 为 `cn.ryanbox.orca.personal`，最低系统版本为 iOS 16.4。主程序与两个内置动态框架均为 ARM64 iOS 设备代码，框架依赖存在，JavaScript 资源随包提供。包内没有额外应用扩展，也没有嵌入签名描述文件。
+
+免费账号重新签名、iPhone 安装，以及真机上的 Relay 和聊天验证尚未完成。构建成功不代表这些运行行为已验证。
 
 原个人版源码已经通过 iOS Hermes 资源导出及 Expo 配置解析。Windows 不能替代 macOS 上的原生编译。上游完整质量检查仍因桌面依赖安装前置条件而未完成。
 
